@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cameron &amp; Ana — A One-Year Quest</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- Top bar -->
+    <header id="hud" class="hidden">
+      <div id="hud-chapter"></div>
+      <div id="hud-right">
+        <span id="hud-pov"></span>
+        <span id="hud-bouquet" title="Bouquet"></span>
+        <button id="menu-btn" aria-label="Menu">☰</button>
+      </div>
+    </header>
+
+    <!-- Title screen -->
+    <section id="title-screen" class="screen">
+      <div class="title-wrap">
+        <div class="title-hearts">✦ ♥ ✦</div>
+        <h1 id="game-title"></h1>
+        <h2 id="game-subtitle"></h2>
+        <p id="game-tagline"></p>
+        <div id="title-buttons"></div>
+        <div id="chapter-list"></div>
+      </div>
+    </section>
+
+    <!-- Story / dialogue screen -->
+    <section id="story-screen" class="screen hidden">
+      <div id="stage">
+        <div id="stage-label"></div>
+        <div id="stage-art"></div>
+      </div>
+      <div id="dialogue" tabindex="0">
+        <div id="portrait"></div>
+        <div id="dialogue-body">
+          <div id="speaker"></div>
+          <p id="text"></p>
+          <div id="choices"></div>
+          <div id="continue-hint">click or press space ▸</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Horseback ride mini-game -->
+    <section id="ride-screen" class="screen hidden">
+      <div id="ride-top">
+        <div id="ride-progress"><div id="ride-fill"></div><span id="ride-horse">🐎</span><span id="ride-goal">🍣</span></div>
+        <div id="ride-bouquet"></div>
+      </div>
+      <canvas id="ride-canvas" width="900" height="340"></canvas>
+      <button id="jump-btn">JUMP</button>
+      <p id="ride-help">Space / ↑ / tap to jump · ground stuff: jump · birds: stay low</p>
+    </section>
+
+    <!-- Overlays (title cards, dice, menus) -->
+    <div id="overlay" class="hidden"></div>
+  </div>
+
+  <script src="story.js"></script>
+  <script src="engine.js"></script>
+</body>
+</html>
