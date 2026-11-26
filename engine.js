@@ -10,7 +10,8 @@
   const SAVE_KEY = "oneyear-save-v1";
   const STAT_NAMES = { STR: "Strength", DEX: "Dexterity", CON: "Constitution", INT: "Intelligence", WIS: "Wisdom", CHA: "Charisma" };
 
-  let state = { ch: 0, scene: null, vars: {} };
+  let state = { ch: 0, scene: null, vars: {}, classes: {} };
+  const STAT_ORDER = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
   let typing = null;          // active typewriter
   let currentScene = null;
   let inputLocked = false;
@@ -31,6 +32,47 @@
     return m;
   });
   const char = (key) => S.characters[key] || { name: key, color: "#999" };
+
+  /* ---------------- Classes & stats ---------------- */
+  const party = () => S.party || [];
+  const classOf = (key) => (state.classes || {})[key];
+  const needsClasses = () => party().some((k) => !S.classes || !S.classes[classOf(k)]);
+
+  function statsFor(key) {
+    const c = char(key);
+    const out = {};
+    STAT_ORDER.forEach((st) => { out[st] = (c.stats && c.stats[st]) || 0; });
+    const cls = S.classes && S.classes[classOf(key)];
+    if (cls && cls.bonus) Object.entries(cls.bonus).forEach(([st, v]) => { out[st] = (out[st] || 0) + v; });
+    return out;
+  }
+
+  function applyClassVars() {
+    party().forEach((k) => { if (classOf(k)) state.vars[k + "Class"] = classOf(k); });
+  }
+
+  // Walk through each party member and let the player pick a class.
+  function chooseClasses(done, i = 0) {
+    state.classes = state.classes || {};
+    if (i >= party().length) { applyClassVars(); save(); closeOverlay(); return done(); }
+    const key = party()[i];
+    const c = char(key);
+    const bonusText = (b) => Object.entries(b || {}).map(([k, v]) => `+${v} ${k}`).join(" · ");
+    overlay(`<h3>Choose a class · ${i + 1} of ${party().length}</h3>
+      <h2 style="color:${c.color}">${esc(c.name)}</h2>
+      <div class="class-grid">${Object.entries(S.classes).map(([name, cl]) => `
+        <button class="class-btn" data-class="${esc(name)}">
+          <span class="class-emoji">${cl.emoji || "✦"}</span>
+          <b>${esc(name)}</b>
+          <small>${esc(cl.desc || "")}</small>
+          <em>${bonusText(cl.bonus)}</em>
+        </button>`).join("")}</div>`);
+    $("#overlay .card").classList.add("wide");
+    document.querySelectorAll(".class-btn").forEach((b) => {
+      b.onclick = () => { state.classes[key] = b.dataset.class; chooseClasses(done, i + 1); };
+    });
+    document.querySelector(".class-btn").focus();
+  }
 
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((el) => el.classList.toggle("hidden", el.id !== id));
@@ -96,14 +138,19 @@
       const cont = document.createElement("button");
       cont.className = "btn primary";
       cont.textContent = "Continue";
-      cont.onclick = () => { state = saved; showScreen("story-screen"); goTo(state.scene); };
+      cont.onclick = () => {
+        state = saved;
+        state.classes = state.classes || {};
+        const resume = () => { applyClassVars(); showScreen("story-screen"); goTo(state.scene); };
+        needsClasses() ? chooseClasses(resume) : resume();
+      };
       btns.appendChild(cont);
     }
     const start = document.createElement("button");
     start.className = saved ? "btn" : "btn primary";
     start.style.textAlign = "center";
     start.textContent = saved ? "Start from the beginning" : "Begin the quest";
-    start.onclick = () => startChapter(0);
+    start.onclick = () => { state.classes = {}; chooseClasses(() => startChapter(0)); };
     btns.appendChild(start);
 
     const list = $("#chapter-list");
@@ -113,7 +160,7 @@
         const b = document.createElement("button");
         b.className = "btn";
         b.innerHTML = `<span class="key">${ch.number}</span>${esc(ch.title)}`;
-        b.onclick = () => startChapter(i);
+        b.onclick = () => { const go = () => startChapter(i); needsClasses() ? chooseClasses(go) : go(); };
         list.appendChild(b);
       });
     }
@@ -121,7 +168,8 @@
 
   /* ---------------- Chapters ---------------- */
   function startChapter(i) {
-    state = { ch: i, scene: null, vars: { ...S.defaults, ...(S.chapters[i].vars || {}) } };
+    state = { ch: i, scene: null, vars: { ...S.defaults, ...(S.chapters[i].vars || {}) }, classes: state.classes || {} };
+    applyClassVars();
     const ch = chapter();
     showScreen("story-screen");
     updateHud();
@@ -168,6 +216,7 @@
     overlay(`<h3>${esc(fill(scene.text || "Now playing as"))}</h3>
       <div class="pov-badge" style="background:${c.color};color:${c.color}"><span style="color:#1a1426">${esc(c.initial || c.name[0])}</span></div>
       <h2>${esc(c.name)}</h2>
+      ${classOf(scene.who) ? `<p style="margin:0 0 4px">${(S.classes[classOf(scene.who)] || {}).emoji || ""} Level 1 ${esc(classOf(scene.who))}</p>` : ""}
       ${c.title ? `<p style="color:var(--muted);font-style:italic;margin-top:0">${esc(c.title)}</p>` : ""}
       <button class="btn primary" id="pov-go">Play as ${esc(c.name)}</button>`);
     const go = $("#pov-go");
@@ -270,7 +319,7 @@
   function rollDice(roll, cb) {
     inputLocked = true;
     const who = char(roll.who);
-    const mod = (who.stats && who.stats[roll.stat]) || 0;
+    const mod = statsFor(roll.who)[roll.stat] || 0;
     const statName = STAT_NAMES[roll.stat] || roll.stat;
     overlay(`<h3>${esc(who.name)} · ${esc(statName)} check</h3>
       <p style="margin:4px 0;color:var(--muted)">Difficulty ${roll.dc}</p>
@@ -320,15 +369,19 @@
     if (!$("#overlay").classList.contains("hidden") || ride.running) return;
     const sheet = (key) => {
       const c = char(key);
-      if (!c.stats) return "";
-      return `<div class="sheet"><b style="color:${c.color}">${esc(c.name)}</b><br><i style="color:var(--muted)">${esc(c.title || "")}</i>
-        <div class="stats">${Object.entries(c.stats).map(([k, v]) => `<div><span>${v >= 0 ? "+" : ""}${v}</span>${k}</div>`).join("")}</div></div>`;
+      if (!c.stats && !party().includes(key)) return "";
+      const cls = classOf(key);
+      const clsLine = cls ? ` · ${(S.classes[cls] || {}).emoji || ""} Level 1 ${esc(cls)}` : "";
+      return `<div class="sheet"><b style="color:${c.color}">${esc(c.name)}</b>${clsLine}<br><i style="color:var(--muted)">${esc(c.title || "")}</i>
+        <div class="stats">${Object.entries(statsFor(key)).map(([k, v]) => `<div><span>${v >= 0 ? "+" : ""}${v}</span>${k}</div>`).join("")}</div></div>`;
     };
     overlay(`<h2>Menu</h2>
       ${Object.keys(S.characters).map(sheet).join("")}
       <button class="btn primary" id="m-resume">Resume</button>
       <button class="btn" id="m-restart" style="text-align:center">Restart chapter</button>
+      <button class="btn" id="m-classes" style="text-align:center">Change classes</button>
       <button class="btn" id="m-title" style="text-align:center">Title screen</button>`);
+    $("#m-classes").onclick = () => { state.classes = {}; chooseClasses(() => { updateHud(); if (currentScene) dialogue(currentScene); }); };
     $("#m-resume").onclick = closeOverlay;
     $("#m-restart").onclick = () => startChapter(state.ch);
     $("#m-title").onclick = titleScreen;
@@ -635,7 +688,11 @@
   const params = new URLSearchParams(location.search);
   if (params.get("scene")) {
     const chIdx = Math.max(0, (parseInt(params.get("chapter"), 10) || 1) - 1);
-    state = { ch: chIdx, scene: null, vars: { ...S.defaults } };
+    const first = Object.keys(S.classes || {})[0];
+    const classes = {};
+    party().forEach((k) => { classes[k] = params.get(k) || first; });  // e.g. ?scene=c1_see_her&cameron=Bard
+    state = { ch: chIdx, scene: null, vars: { ...S.defaults }, classes };
+    applyClassVars();
     showScreen("story-screen");
     goTo(params.get("scene"));
   } else {

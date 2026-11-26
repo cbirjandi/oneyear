@@ -40,22 +40,38 @@ window.STORY = {
   tagline: "An anniversary adventure in several chapters",
 
   /* ---------------- CHARACTERS ----------------
-     stats are D&D-style modifiers added to d20 rolls. */
+     stats are base D&D-style modifiers added to d20 rolls.
+     The class picked at the start adds its bonus on top. */
   characters: {
     narrator: { name: "", color: "#d9b66b" },
     cameron: {
       name: "Cameron", initial: "C", color: "#6b9cf0",
       title: "Knight-Errant of Flower Delivery",
-      stats: { STR: 1, DEX: 2, CHA: 3, WIS: 1 }
+      stats: { STR: 1, DEX: 1, CON: 1, INT: 1, WIS: 0, CHA: 2 }
     },
     ana: {
       name: "Ana", initial: "A", color: "#ec7a98",
       title: "The Hot Date (Legendary)",
-      stats: { STR: 1, DEX: 2, CHA: 5, WIS: 3 }
+      stats: { STR: 0, DEX: 1, CON: 1, INT: 2, WIS: 2, CHA: 3 }
     },
     florist: { name: "Old Fern, the Florist", initial: "F", color: "#8fc98a" },
     biscuit: { name: "Biscuit, Trusty Steed", initial: "B", color: "#c79a6b" },
     host:    { name: "Uchi Host", initial: "U", color: "#b3a3d9" }
+  },
+
+  /* ---------------- PARTY & CLASSES ----------------
+     `party` = who picks a class when a new game starts.
+     Each class adds `bonus` to that character's stats.
+     In scenes you can use {cameronClass} / {anaClass} in text, and
+     show a choice only for one class with:  if: "cameronClass == Bard"  */
+  party: ["cameron", "ana"],
+  classes: {
+    Fighter: { emoji: "⚔️", desc: "Brave and sturdy. Charges in heart-first.",        bonus: { STR: 2, CON: 1 } },
+    Rogue:   { emoji: "🗡️", desc: "Quick and sneaky. Always has a plan B.",           bonus: { DEX: 2, INT: 1 } },
+    Wizard:  { emoji: "🔮", desc: "Clever and curious. Knows a little magic.",       bonus: { INT: 2, WIS: 1 } },
+    Cleric:  { emoji: "✨", desc: "Kind and wise. Keeps the whole party together.",  bonus: { WIS: 2, CON: 1 } },
+    Bard:    { emoji: "🎻", desc: "Charming and funny. Has a song for everything.",  bonus: { CHA: 2, DEX: 1 } },
+    Paladin: { emoji: "🛡️", desc: "Loyal and devoted. Keeps every promise.",         bonus: { STR: 1, CHA: 1, CON: 1 } }
   },
 
   /* ---------------- BACKGROUNDS ----------------
@@ -246,7 +262,13 @@ window.STORY = {
             { text: "Kneel dramatically and present the {flowers}",
               roll: { who: "cameron", stat: "CHA", dc: 13, success: "c1_kneel_win", fail: "c1_kneel_fail" } },
             { text: "Open with a sushi pun",
-              roll: { who: "cameron", stat: "CHA", dc: 16, success: "c1_pun_win", fail: "c1_pun_fail" } }
+              roll: { who: "cameron", stat: "CHA", dc: 16, success: "c1_pun_win", fail: "c1_pun_fail" } },
+            { text: "🎻 Serenade her (Bard only)", if: "cameronClass == Bard",
+              roll: { who: "cameron", stat: "CHA", dc: 11, success: "c1_song_win", fail: "c1_song_fail" } },
+            { text: "🔮 Make the flowers sparkle with magic (Wizard only)", if: "cameronClass == Wizard",
+              roll: { who: "cameron", stat: "INT", dc: 11, success: "c1_magic_win", fail: "c1_magic_fail" } },
+            { text: "🛡️ Swear a solemn oath to be a great date (Paladin only)", if: "cameronClass == Paladin",
+              roll: { who: "cameron", stat: "CON", dc: 10, success: "c1_oath_win", fail: "c1_oath_fail" } }
           ]
         },
 
@@ -278,6 +300,37 @@ window.STORY = {
         c1_pun_fail: {
           speaker: "cameron", bg: "uchi",
           text: "You look... uh... very... sushi tonight. Wait. No. These are for you.",
+          next: "c1_ana_flowers"
+        },
+
+        c1_song_win: {
+          speaker: "narrator", bg: "uchi",
+          text: "You sing four bars of an original song called \"Ana (Please Like These {Flowers})\". The sushi chefs harmonize. Ana is blushing.",
+          next: "c1_ana_flowers"
+        },
+        c1_song_fail: {
+          speaker: "narrator", bg: "uchi",
+          text: "Your voice cracks on the first note. You commit anyway. Ana is laughing, but in a way that says she'll be humming it later.",
+          next: "c1_ana_flowers"
+        },
+        c1_magic_win: {
+          speaker: "narrator", bg: "uchi",
+          text: "With a wave of your hand, the {flowers} shimmer with tiny lights. Ana's eyes go wide. Okay, that was actually really cool.",
+          next: "c1_ana_flowers"
+        },
+        c1_magic_fail: {
+          speaker: "narrator", bg: "uchi",
+          text: "You wave your hand. The {flowers} now smell faintly of soy sauce. Ana insists it's an improvement.",
+          next: "c1_ana_flowers"
+        },
+        c1_oath_win: {
+          speaker: "cameron", bg: "uchi",
+          text: "I solemnly swear to ask good questions, share my edamame, and walk you to your car. These are for you.",
+          next: "c1_ana_flowers"
+        },
+        c1_oath_fail: {
+          speaker: "cameron", bg: "uchi",
+          text: "I solemnly swear to... uh... be... here. At dinner. With you. These are for you.",
           next: "c1_ana_flowers"
         },
 

@@ -20,6 +20,10 @@ The instructions are at the top of that file. A few tips:
 - `{flowers}` inserts the flowers chosen at the shop (`{Flowers}` capitalizes it).
 - To jump straight to a scene while testing, open `index.html?scene=c1_see_her`.
 - If the screen goes blank after an edit, a comma or quote is probably missing.
+- **Classes:** at the start of a new game, Cameron and Ana each pick a class (Fighter, Rogue, Wizard, Cleric, Bard, Paladin).
+  Each class adds bonuses to the six stats (STR, DEX, CON, INT, WIS, CHA). Edit the list under `classes:` in `story.js`.
+  To show a choice only for one class, add `if: "cameronClass == Bard"` to it. `{cameronClass}` / `{anaClass}` work in text.
+  To test a class, use `index.html?scene=c1_see_her&cameron=Wizard`.
 - Progress is saved in the browser, so "Continue" picks up where you left off.
 
 ## Files
